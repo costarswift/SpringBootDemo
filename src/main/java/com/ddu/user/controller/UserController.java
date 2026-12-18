@@ -2,47 +2,69 @@ package com.ddu.user.controller;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.ddu.user.entity.User;
-import com.ddu.user.service.impl.UserService;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.*;
+import com.ddu.user.service.IUserService;
+import com.ddu.user.dto.CreateUserRequest;
+import com.ddu.user.dto.UpdateUserRequest;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+import lombok.RequiredArgsConstructor;
+import org.springframework.validation.annotation.Validated;
 
+import java.util.Collections;
 import java.util.List;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
 
 @RestController
 @RequestMapping("/users")
+@Validated
+@RequiredArgsConstructor
 public class UserController {
 
-    @Autowired
-    private UserService userService;
+    private final IUserService userService;
 
-    @PostMapping("/findUserList")
-    public List<User> selectBatchIds(@RequestBody List<Long> ids) {
+    @PostMapping("/batch")
+    public List<User> selectBatchIds(
+            @RequestBody @Size(max = 1000) List<@NotNull @Min(1) Long> ids) {
         return userService.selectBatchIds(ids);
     }
 
-    @GetMapping("/getUserById/{id}")
+    @GetMapping("/{id}")
     public User getUserById(@PathVariable Long id) {
         return userService.getUserById(id);
     }
 
-    @PostMapping("/saveUser")
-    public boolean saveUser(@RequestBody User user) {
-        return userService.saveUser(user);
+    @PostMapping
+    public boolean saveUser(@Valid @RequestBody CreateUserRequest request) {
+        return userService.saveUser(request);
     }
 
-    @PutMapping("updateUser")
-    public boolean updateUser(@RequestBody User user) {
-        return userService.updateUser(user);
+    @PutMapping("/{id}")
+    public boolean updateUser(@PathVariable Long id,
+                              @Valid @RequestBody UpdateUserRequest request) {
+        return userService.updateUser(id, request);
     }
 
-    @DeleteMapping("/deleteUserById/{id}")
+    @DeleteMapping("/{id}")
     public boolean deleteUser(@PathVariable Long id) {
         return userService.deleteUser(id);
     }
 
     @GetMapping("/page")
-    public IPage<User> getUserPage(@RequestParam(defaultValue = "1") int pageNum,
-                                   @RequestParam(defaultValue = "10") int pageSize) {
+    public IPage<User> getUserPage(
+            @RequestParam(defaultValue = "1") @Min(1) int pageNum,
+            @RequestParam(defaultValue = "10") @Min(1) @Max(100) int pageSize) {
         return userService.getUserPage(pageNum, pageSize);
     }
 }

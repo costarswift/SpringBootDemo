@@ -27,18 +27,17 @@ public class WebMvcConfig implements WebMvcConfigurer {
         public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
             String method = request.getMethod();
             String uri = request.getRequestURI();
-            String queryString = request.getQueryString();
-            long startTime = System.currentTimeMillis();
+            long startTime = System.nanoTime();
             request.setAttribute("startTime", startTime);
 
-            log.info(">>> {} {}{}", method, uri, queryString != null ? "?" + queryString : "");
+            log.info(">>> {} {}", method, uri);
             return true;
         }
 
         @Override
         public void afterCompletion(HttpServletRequest request, HttpServletResponse response, Object handler, Exception ex) {
             Long startTime = (Long) request.getAttribute("startTime");
-            long duration = startTime != null ? System.currentTimeMillis() - startTime : 0;
+            long duration = startTime != null ? (System.nanoTime() - startTime) / 1_000_000 : 0;
             log.info("<<< {} {} - {}ms", request.getRequestURI(), response.getStatus(), duration);
         }
     }

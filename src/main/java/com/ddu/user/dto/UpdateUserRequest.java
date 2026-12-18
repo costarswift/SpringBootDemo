@@ -1,0 +1,13 @@
+package com.ddu.user.dto;
+
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Size;
+
+public record UpdateUserRequest(
+        @Size(max = 100) String name,
+        @Min(0) @Max(150) Integer age,
+        @Email @Size(max = 254) String email
+) {
+}
