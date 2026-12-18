@@ -6,18 +6,29 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.ddu.user.entity.User;
 import com.ddu.user.mapper.UserMapper;
 import com.ddu.user.service.IUserService;
-import java.util.List;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
+import org.springframework.util.CollectionUtils;
+
+import java.util.Collections;
+import java.util.List;
 
 @Component
 public class UserService implements IUserService {
+
+    private static final Logger log = LoggerFactory.getLogger(UserService.class);
 
     @Autowired
     private UserMapper userMapper;
 
     @Override
     public List<User> selectBatchIds(List<Long> ids) {
+        if (CollectionUtils.isEmpty(ids)) {
+            log.warn("invalid arguments...");
+            return Collections.emptyList();
+        }
         return userMapper.selectBatchIds(ids);
     }
 
