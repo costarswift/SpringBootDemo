@@ -1,12 +1,14 @@
 package com.ddu.user.service.impl;
 
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.ddu.user.entity.User;
 import com.ddu.user.mapper.UserMapper;
 import com.ddu.user.service.IUserService;
+import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
-
-import java.util.List;
 
 @Component
 public class UserService implements IUserService {
@@ -40,5 +42,12 @@ public class UserService implements IUserService {
         User user = userMapper.selectById(id);
         user.setDeleteFlag("Y");
         return userMapper.updateById(user) > 0;
+    }
+
+    @Override
+    public IPage<User> getUserPage(int pageNum, int pageSize) {
+        QueryWrapper<User> wrapper = new QueryWrapper<>();
+        wrapper.orderByDesc("id");
+        return userMapper.selectPage(new Page<>(pageNum, pageSize), wrapper);
     }
 }

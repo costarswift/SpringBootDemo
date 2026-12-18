@@ -1,6 +1,6 @@
 package com.ddu.user.service;
 
-import com.baomidou.mybatisplus.core.conditions.Wrapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.ddu.user.entity.User;
 
 import java.util.List;
@@ -12,4 +12,5 @@ public interface IUserService {
     boolean saveUser(User user);
     boolean updateUser(User user);
     boolean deleteUser(Long id);
+    IPage<User> getUserPage(int pageNum, int pageSize);
 }

@@ -2,6 +2,7 @@ package com.ddu.user.entity;
 
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
+import com.baomidou.mybatisplus.annotation.TableLogic;
 import lombok.Data;
 
 import java.io.Serializable;
@@ -16,6 +17,7 @@ public class User implements Serializable {
     private String name;
     private Integer age;
     private String email;
+    @TableLogic(value = "N", delval = "Y")
     private String deleteFlag;
     private LocalDateTime createTime;
     private LocalDateTime updateTime;

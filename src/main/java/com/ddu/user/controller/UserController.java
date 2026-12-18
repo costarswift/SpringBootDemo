@@ -1,5 +1,6 @@
 package com.ddu.user.controller;
 
+import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.ddu.user.entity.User;
 import com.ddu.user.service.impl.UserService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -37,5 +38,11 @@ public class UserController {
     @DeleteMapping("/deleteUserById/{id}")
     public boolean deleteUser(@PathVariable Long id) {
         return userService.deleteUser(id);
+    }
+
+    @GetMapping("/page")
+    public IPage<User> getUserPage(@RequestParam(defaultValue = "1") int pageNum,
+                                   @RequestParam(defaultValue = "10") int pageSize) {
+        return userService.getUserPage(pageNum, pageSize);
     }
 }
