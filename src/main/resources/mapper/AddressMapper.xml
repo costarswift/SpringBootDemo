@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ddu.user.mapper.AddressMapper">
+
+    <resultMap id="AddressWithRegionResultMap" type="com.ddu.user.entity.Address">
+        <id column="address_id" property="addressId"/>
+        <result column="parent_id" property="parentId"/>
+        <result column="province_code" property="provinceCode"/>
+        <result column="province_name" property="provinceName"/>
+        <result column="city_code" property="cityCode"/>
+        <result column="city_name" property="cityName"/>
+        <result column="district_code" property="districtCode"/>
+        <result column="district_name" property="districtName"/>
+        <result column="street_code" property="streetCode"/>
+        <result column="street_name" property="streetName"/>
+        <result column="detail_addr" property="detailAddr"/>
+        <result column="delete_flag" property="deleteFlag"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <sql id="AddressWithRegionColumns">
+        a.address_id,
+        a.parent_id,
+        a.province_code,
+        province.name AS province_name,
+        a.city_code,
+        city.name AS city_name,
+        a.district_code,
+        district.name AS district_name,
+        a.street_code,
+        street.name AS street_name,
+        a.detail_addr,
+        a.delete_flag,
+        a.create_time,
+        a.update_time
+    </sql>
+
+    <sql id="AddressWithRegionJoins">
+        FROM user_db.address_t a
+        LEFT JOIN common_db.sys_region_t province
+          ON province.code = a.province_code
+         AND province.level = 1
+         AND province.delete_flag = 'N'
+        LEFT JOIN common_db.sys_region_t city
+          ON city.code = a.city_code
+         AND city.parent_code = province.code
+         AND city.level = 2
+         AND city.delete_flag = 'N'
+        LEFT JOIN common_db.sys_region_t district
+          ON district.code = a.district_code
+         AND district.parent_code = city.code
+         AND district.level = 3
+         AND district.delete_flag = 'N'
+        LEFT JOIN common_db.sys_region_t street
+          ON street.code = a.street_code
+         AND street.parent_code = district.code
+         AND street.level = 4
+         AND street.delete_flag = 'N'
+    </sql>
+
+    <select id="selectAddressWithRegionById"
+            parameterType="long"
+            resultMap="AddressWithRegionResultMap">
+        SELECT
+        <include refid="AddressWithRegionColumns"/>
+        <include refid="AddressWithRegionJoins"/>
+        WHERE a.address_id = #{addressId}
+          AND a.delete_flag = 'N'
+    </select>
+
+    <select id="selectAddressWithRegionByIds"
+            parameterType="java.util.Collection"
+            resultMap="AddressWithRegionResultMap">
+        SELECT
+        <include refid="AddressWithRegionColumns"/>
+        <include refid="AddressWithRegionJoins"/>
+        WHERE a.delete_flag = 'N'
+          AND a.address_id IN
+        <foreach collection="addressIds"
+                 item="addressId"
+                 open="("
+                 separator=","
+                 close=")">
+            #{addressId}
+        </foreach>
+    </select>
+
+</mapper>
