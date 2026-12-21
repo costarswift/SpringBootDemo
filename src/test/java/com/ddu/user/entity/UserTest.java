@@ -1,4 +1,4 @@
-package com.ddu.user.entity;
+package com.ddu.domain.entity;
 
 import org.junit.jupiter.api.Test;
 

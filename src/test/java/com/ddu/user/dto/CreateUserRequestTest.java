@@ -1,4 +1,4 @@
-package com.ddu.user.dto;
+package com.ddu.interfaces.dto;
 
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
@@ -12,14 +12,14 @@ class CreateUserRequestTest {
 
     @Test
     void shouldRequireNameAndPhoneButAllowOtherFieldsToBeOmitted() {
-        CreateUserRequest request = new CreateUserRequest(null, null, null, null, null, null);
+        CreateUserRequest request = new CreateUserRequest(null, null, null, null, null, null, null);
 
         assertEquals(2, validator.validate(request).size());
     }
 
     @Test
     void shouldAllowOptionalUserFieldsToBeOmitted() {
-        CreateUserRequest request = new CreateUserRequest("Alice", "123456789",
+        CreateUserRequest request = new CreateUserRequest("Alice", null, "123456789",
                 null, null, null, null);
 
         assertEquals(0, validator.validate(request).size());

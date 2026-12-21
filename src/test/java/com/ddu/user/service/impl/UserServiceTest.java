@@ -1,27 +1,31 @@
-package com.ddu.user.service.impl;
+package com.ddu.domain.service.impl;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
 import com.baomidou.mybatisplus.core.toolkit.GlobalConfigUtils;
-import com.ddu.user.dto.AddressRequest;
-import com.ddu.user.dto.CreateUserRequest;
-import com.ddu.user.dto.UpdateUserRequest;
-import com.ddu.user.entity.Address;
-import com.ddu.user.entity.User;
-import com.ddu.user.exception.NotFoundException;
-import com.ddu.user.mapper.AddressMapper;
-import com.ddu.user.mapper.UserMapper;
+import com.ddu.interfaces.dto.AddressRequest;
+import com.ddu.interfaces.dto.CreateUserRequest;
+import com.ddu.interfaces.dto.UpdateUserRequest;
+import com.ddu.domain.entity.Address;
+import com.ddu.domain.entity.User;
+import com.ddu.commom.exception.NotFoundException;
+import com.ddu.infrastructure.mapper.AddressMapper;
+import com.ddu.infrastructure.mapper.UserMapper;
+import com.ddu.infrastructure.messaging.IdentityNumberAllocationService;
+import com.ddu.infrastructure.messaging.UserAddressMessage;
+import com.ddu.infrastructure.messaging.UserIdentityMessage;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
-import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.apache.ibatis.builder.MapperBuilderAssistant;
+import org.springframework.context.ApplicationEventPublisher;
 
+import java.time.LocalDate;
 import java.util.Collections;
 import java.util.ArrayList;
 import java.util.List;
@@ -35,7 +39,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -54,6 +57,12 @@ class UserServiceTest {
 
     @Mock
     private AddressMapper addressMapper;
+
+    @Mock
+    private ApplicationEventPublisher eventPublisher;
+
+    @Mock
+    private IdentityNumberAllocationService identityNumberAllocationService;
 
     @InjectMocks
     private UserService userService;
@@ -111,12 +120,13 @@ class UserServiceTest {
         when(userMapper.insert(any(User.class))).thenReturn(1);
 
         boolean saved = userService.saveUser(
-                new CreateUserRequest("Alice", "123456789", null,
+                new CreateUserRequest("Alice", null, "123456789", null,
                         "alice@example.com", null, null));
 
         assertTrue(saved);
         verify(userMapper).insert(captor.capture());
         assertEquals("Alice", captor.getValue().getName());
+        assertNull(captor.getValue().getGender());
         assertEquals("123456789", captor.getValue().getPhone());
         assertEquals("N", captor.getValue().getDeleteFlag());
         assertNull(captor.getValue().getAddressId());
@@ -126,29 +136,73 @@ class UserServiceTest {
     }
 
     @Test
-    void shouldCreateUserWithAddressInSameOperation() {
+    void shouldPublishAddressMessageAfterCreatingUser() {
         when(userMapper.insert(any(User.class))).thenAnswer(invocation -> {
             ((User) invocation.getArgument(0)).setUserId(11L);
             return 1;
         });
-        when(addressMapper.insert(any(Address.class))).thenAnswer(invocation -> {
-            ((Address) invocation.getArgument(0)).setAddressId(22L);
-            return 1;
-        });
         ArgumentCaptor<User> userCaptor = ArgumentCaptor.forClass(User.class);
-        ArgumentCaptor<Address> addressCaptor = ArgumentCaptor.forClass(Address.class);
-        when(userMapper.update(eq(null), any())).thenReturn(1);
+        ArgumentCaptor<UserAddressMessage> messageCaptor =
+                ArgumentCaptor.forClass(UserAddressMessage.class);
 
         assertTrue(userService.saveUser(new CreateUserRequest(
-                "Alice", "123456789", null, null, null,
+                "Alice", null, "123456789", null, null, null,
                 new AddressRequest("01", "02", "03", "04", "Main St"))));
 
-        InOrder inOrder = inOrder(userMapper, addressMapper);
-        inOrder.verify(userMapper).insert(userCaptor.capture());
-        inOrder.verify(addressMapper).insert(addressCaptor.capture());
-        inOrder.verify(userMapper).update(eq(null), any());
-        assertEquals(11L, addressCaptor.getValue().getParentId());
+        verify(userMapper).insert(userCaptor.capture());
+        verify(eventPublisher).publishEvent(messageCaptor.capture());
         assertEquals(11L, userCaptor.getValue().getUserId());
+        assertEquals(new UserAddressMessage(11L, "01", "02", "03", "04", "Main St"),
+                messageCaptor.getValue());
+        verifyNoInteractions(addressMapper);
+    }
+
+    @Test
+    void shouldPublishIdentityGenerationMessageWhenRequiredDetailsAreAvailable() {
+        when(userMapper.insert(any(User.class))).thenAnswer(invocation -> {
+            ((User) invocation.getArgument(0)).setUserId(12L);
+            return 1;
+        });
+        assertTrue(userService.saveUser(new CreateUserRequest(
+                "Alice", 1, "123456789", LocalDate.of(1990, 1, 1),
+                null, null, new AddressRequest(
+                "110000", "110100", "110101", "110101001", "Main St"))));
+
+        verify(eventPublisher).publishEvent(eq(new UserIdentityMessage(
+                12L, "110101", LocalDate.of(1990, 1, 1), 1)));
+    }
+
+    @Test
+    void shouldManuallyGenerateIdentityNumberFromPersistedUserAndAddress() {
+        User user = new User();
+        user.setUserId(12L);
+        user.setBirthday(LocalDate.of(1990, 1, 1));
+        user.setGender(1);
+        user.setAddressId(22L);
+        when(userMapper.selectById(12L)).thenReturn(user);
+        Address address = new Address();
+        address.setAddressId(22L);
+        address.setDistrictCode("110101");
+        when(addressMapper.selectById(22L)).thenReturn(address);
+        when(identityNumberAllocationService.generateIfMissing(
+                12L, "110101", LocalDate.of(1990, 1, 1), 1)).thenReturn(true);
+
+        assertTrue(userService.generateIdentityNumber(12L));
+
+        verify(identityNumberAllocationService).generateIfMissing(
+                12L, "110101", LocalDate.of(1990, 1, 1), 1);
+    }
+
+    @Test
+    void shouldRejectManualGenerationWhenUserDetailsAreInsufficient() {
+        User user = new User();
+        user.setUserId(12L);
+        when(userMapper.selectById(12L)).thenReturn(user);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> userService.generateIdentityNumber(12L));
+
+        verifyNoInteractions(addressMapper, identityNumberAllocationService);
     }
 
     @Test
@@ -157,12 +211,12 @@ class UserServiceTest {
         ArgumentCaptor<User> userCaptor = ArgumentCaptor.forClass(User.class);
 
         assertTrue(userService.saveUser(new CreateUserRequest(
-                "Alice", "123456789", null, null, null,
+                "Alice", null, "123456789", null, null, null,
                 new AddressRequest(" ", null, null, null, ""))));
 
         verify(userMapper).insert(userCaptor.capture());
         assertNull(userCaptor.getValue().getAddressId());
-        verifyNoInteractions(addressMapper);
+        verifyNoInteractions(addressMapper, eventPublisher);
     }
 
     @Test
@@ -179,7 +233,7 @@ class UserServiceTest {
         when(userMapper.update(eq(null), any())).thenReturn(1);
 
         assertTrue(userService.updateUser(1L, new UpdateUserRequest(
-                null, null, null, null, null,
+                null, null, null, null, null, null,
                 new AddressRequest("01", "02", "03", "04", "new detail"))));
 
         verify(addressMapper).update(eq(null), any());
@@ -198,7 +252,7 @@ class UserServiceTest {
         when(userMapper.update(eq(null), any())).thenReturn(1);
 
         assertTrue(userService.updateUser(1L, new UpdateUserRequest(
-                null, null, null, null, null,
+                null, null, null, null, null, null,
                 new AddressRequest("01", "02", "03", "04", "new detail"))));
 
         verify(addressMapper).insert(addressCaptor.capture());
@@ -209,6 +263,7 @@ class UserServiceTest {
     void shouldRejectPartialAddressWhenUpdatingUser() {
         assertThrows(IllegalArgumentException.class, () -> userService.updateUser(
                 1L, new UpdateUserRequest(null, null, null, null, null,
+                        null,
                         new AddressRequest("01", null, null, null, null))));
 
         verifyNoInteractions(userMapper, addressMapper);
@@ -224,7 +279,7 @@ class UserServiceTest {
         when(addressMapper.deleteById(22L)).thenReturn(1);
 
         assertTrue(userService.updateUser(1L, new UpdateUserRequest(
-                null, null, null, null, null,
+                null, null, null, null, null, null,
                 new AddressRequest("", " ", null, null, null))));
 
         verify(userMapper).update(eq(null), any());

@@ -1,14 +1,14 @@
-package com.ddu.user.service.impl;
+package com.ddu.domain.service.impl;
 
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
 import com.baomidou.mybatisplus.core.toolkit.GlobalConfigUtils;
-import com.ddu.user.dto.AddressRequest;
-import com.ddu.user.entity.Address;
-import com.ddu.user.entity.User;
-import com.ddu.user.exception.NotFoundException;
-import com.ddu.user.mapper.AddressMapper;
-import com.ddu.user.mapper.UserMapper;
+import com.ddu.interfaces.dto.AddressRequest;
+import com.ddu.domain.entity.Address;
+import com.ddu.domain.entity.User;
+import com.ddu.commom.exception.NotFoundException;
+import com.ddu.infrastructure.mapper.AddressMapper;
+import com.ddu.infrastructure.mapper.UserMapper;
 import org.apache.ibatis.builder.MapperBuilderAssistant;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;

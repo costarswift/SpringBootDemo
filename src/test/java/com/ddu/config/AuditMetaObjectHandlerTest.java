@@ -1,9 +1,9 @@
-package com.ddu.config;
+package com.ddu.commom.config;
 
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
 import com.baomidou.mybatisplus.core.toolkit.GlobalConfigUtils;
-import com.ddu.user.entity.User;
+import com.ddu.domain.entity.User;
 import org.apache.ibatis.builder.MapperBuilderAssistant;
 import org.apache.ibatis.reflection.SystemMetaObject;
 import org.junit.jupiter.api.BeforeAll;
